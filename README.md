@@ -1,5 +1,5 @@
 <h2>
-    Guide
+    Automation Guide
 </h2>
 
 Run the python script in root for the functionality, if you want to run the standalone IOMMU checker, recommend to compile the standalone C file in the terminal: <b>gcc "IOMMU Checker Standalone.c" -o iommu_checker</b>, then executed it in root: <b>sudo ./iommu_checker</b>
