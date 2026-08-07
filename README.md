@@ -4,6 +4,8 @@
 
 Run the python script in root for the functionality, if you want to run the standalone IOMMU checker, recommend to compile the standalone C file in the terminal: <b>gcc "IOMMU Checker Standalone.c" -o iommu_checker</b>, then executed it in root: <b>sudo ./iommu_checker</b>
 
+*If you want to change iommu_checker to any other name, or run entire terminal at root stats, feel free to ignore the sudo and naming part
+
 
 <h2>
     Seek below for the rest of the explanation
