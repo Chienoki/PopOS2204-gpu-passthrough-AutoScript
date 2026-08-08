@@ -196,7 +196,7 @@ static void enumerate_groups(void) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════ */
-/*  VFIO kernel viability check                                 */
+/*  VFIO kernel viability check                                            */
 /* ═══════════════════════════════════════════════════════════════════════ */
 
 static void check_vfio(IommuGroup *g) {
@@ -218,7 +218,7 @@ static void check_vfio(IommuGroup *g) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════ */
-/*  ACS capability detection in PCI config space                */
+/*  ACS capability detection in PCI config space                           */
 /* ═══════════════════════════════════════════════════════════════════════ */
 
 static void check_acs_config(PciDevice *d) {
@@ -282,7 +282,7 @@ static void check_acs_config(PciDevice *d) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════ */
-/*  Dmesg / kmsg fingerprint for ACS override patch             */
+/*  Dmesg / kmsg fingerprint for ACS override patch                        */
 /* ═══════════════════════════════════════════════════════════════════════ */
 
 static int scan_dmesg_for_acs(void) {
@@ -322,7 +322,7 @@ static int scan_dmesg_for_acs(void) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════ */
-/*  Stage 5 — Group classification heuristics                             */
+/*  Stage 5 — Group classification heuristics                              */
 /* ═══════════════════════════════════════════════════════════════════════ */
 
 /*
