@@ -140,7 +140,7 @@ static void read_pci_ids(PciDevice *d) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════ */
-/*  Enumerate /sys/kernel/iommu_groups/                         */
+/*  Enumerate /sys/kernel/iommu_groups/                                    */
 /* ═══════════════════════════════════════════════════════════════════════ */
 
 static void enumerate_groups(void) {
