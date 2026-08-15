@@ -82,7 +82,7 @@ static IommuGroup groups[MAX_GROUPS];
 static int        group_count = 0;
 static int        acs_override_in_dmesg = -1;  /* -1 = unchecked          */
 
-/*  Assists                                                                */
+/*  Assists*/
 
 static int cmp_group_id(const void *a, const void *b) {
     return ((IommuGroup*)a)->id - ((IommuGroup*)b)->id;
