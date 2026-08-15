@@ -1,8 +1,9 @@
 /*
- * GPU Passthrough checker
- * (c)Chienoki
+ * IOMMU Checker — Universal IOMMU Isolation Checker
+ * 
+ * Requires root privileges or sudo to run standalone.
+ * (c) Chienoki
  */
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -14,7 +15,7 @@
 #include <sys/ioctl.h>
 #include <sys/stat.h>
 
-/* ── VFIO ──────────────────────────────────────────────────────────────── */
+/* VFIO*/
 /* Inline the minimum VFIO structs so the program can compiles without linux/vfio.h installed.  */
 
 #ifndef VFIO_TYPE
@@ -28,20 +29,20 @@ struct vfio_group_status {
 };
 #endif
 
-/* ── PCI class codes worth naming ──────────────────────────────────────── */
+/* PCI class codes worth naming */
 #define PCI_CLASS_VGA        0x0300
 #define PCI_CLASS_AUDIO      0x0403
 #define PCI_CLASS_USB        0x0c03
 #define PCI_CLASS_NVME       0x0108
 #define PCI_CLASS_PCIE_BRIDGE 0x0604
 
-/* ── ACS Extended Capability ID ────────────────────────────────────────── */
+/* ACS Extended Capability ID  */
 #define PCI_EXT_CAP_ACS_ID   0x000D
 #define ACS_CTRL_OFFSET      6        /* ACS Control register within cap   */
 /* Bits that the override patch forces on: SV|TB|RR|CR|EC|UF = 0x3F */
 #define ACS_OVERRIDE_MASK    0x003F
 
-/* ── Colour codes ──────────────────────────────────────────────────────── */
+/* Colour codes */
 #define COL_RESET  "\033[0m"
 #define COL_BOLD   "\033[1m"
 #define COL_RED    "\033[31m"
@@ -50,10 +51,7 @@ struct vfio_group_status {
 #define COL_CYAN   "\033[36m"
 #define COL_GRAY   "\033[90m"
 
-/* ═══════════════════════════════════════════════════════════════════════ */
-/*  Data structures                                                        */
-/* ═══════════════════════════════════════════════════════════════════════ */
-
+/*  Data structures*/
 #define MAX_DEVICES_PER_GROUP  64
 #define MAX_GROUPS             256
 
@@ -77,16 +75,14 @@ typedef struct {
     int        is_pch;         /* PCH/platform hub devices                 */
     int        is_vmd;         /* Intel VMD managed controller group       */
     int        needs_acs;      /* would benefit from ACS / override        */
-    char       verdict[64];    /* final human-readable verdict             */
+    char       verdict[64];    /* readable verdict                         */
 } IommuGroup;
 
 static IommuGroup groups[MAX_GROUPS];
 static int        group_count = 0;
 static int        acs_override_in_dmesg = -1;  /* -1 = unchecked          */
 
-/* ═══════════════════════════════════════════════════════════════════════ */
 /*  Assists                                                                */
-/* ═══════════════════════════════════════════════════════════════════════ */
 
 static int cmp_group_id(const void *a, const void *b) {
     return ((IommuGroup*)a)->id - ((IommuGroup*)b)->id;
@@ -139,10 +135,7 @@ static void read_pci_ids(PciDevice *d) {
     }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════ */
-/*  Enumerate /sys/kernel/iommu_groups/                                    */
-/* ═══════════════════════════════════════════════════════════════════════ */
-
+/*  Enumerate /sys/kernel/iommu_groups/*/
 static void enumerate_groups(void) {
     const char *base = "/sys/kernel/iommu_groups";
     DIR *dbase = opendir(base);
@@ -195,10 +188,7 @@ static void enumerate_groups(void) {
     qsort(groups, group_count, sizeof(IommuGroup), cmp_group_id);
 }
 
-/* ═══════════════════════════════════════════════════════════════════════ */
-/*  VFIO kernel viability check                                            */
-/* ═══════════════════════════════════════════════════════════════════════ */
-
+/*  VFIO kernel viability check*/
 static void check_vfio(IommuGroup *g) {
     char path[64];
     snprintf(path, sizeof(path), "/dev/vfio/%d", g->id);
@@ -217,10 +207,7 @@ static void check_vfio(IommuGroup *g) {
     close(fd);
 }
 
-/* ═══════════════════════════════════════════════════════════════════════ */
-/*  ACS capability detection in PCI config space                           */
-/* ═══════════════════════════════════════════════════════════════════════ */
-
+/*  ACS capability detection in PCI config area */
 static void check_acs_config(PciDevice *d) {
     char path[512];
     snprintf(path, sizeof(path),
@@ -260,14 +247,9 @@ static void check_acs_config(PciDevice *d) {
             (void)ctrl; /* silence unused-but-set on some compilers */
 
             /*
-             * ACS override patch sets all six low bits unconditionally:
-             *   Bit 0: Source Validation (SV)
-             *   Bit 1: Translation Blocking (TB)
-             *   Bit 2: P2P Request Redirect (RR)
-             *   Bit 3: P2P Completion Redirect (CR)
-             *   Bit 4: Upstream Forwarding Enable (UF)
-             *   Bit 5: P2P Egress Control (EC)
-             * The patch forces 0x3F; native hardware sets only what it supports.
+             * Determine if the override patch has forced the ACS bits on.
+                * The patch sets bits 0-5 (SV, TB, RR, CR,
+                * EC, UF) to 1 regardless of the native ACS capability.
              */
             d->acs_override = ((ctrl & ACS_OVERRIDE_MASK) == ACS_OVERRIDE_MASK)
                               ? 1 : 0;
@@ -281,10 +263,7 @@ static void check_acs_config(PciDevice *d) {
     fclose(f);
 }
 
-/* ═══════════════════════════════════════════════════════════════════════ */
-/*  Dmesg / kmsg fingerprint for ACS override patch                        */
-/* ═══════════════════════════════════════════════════════════════════════ */
-
+/*  Dmesg / kmsg fingerprint for ACS override patch */
 static int scan_dmesg_for_acs(void) {
     /* Try /dev/kmsg first (most reliable, no buffer overflow) */
     int fd = open("/dev/kmsg", O_RDONLY | O_NONBLOCK);
@@ -321,16 +300,7 @@ static int scan_dmesg_for_acs(void) {
     return found;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════ */
-/*  Stage 5 — Group classification heuristics                              */
-/* ═══════════════════════════════════════════════════════════════════════ */
-
-/*
- * A GPU + its companion HDMI/DP audio in the same group is normal and
- * acceptable for passthrough — the audio follows the GPU automatically.
- * Detect this pattern: exactly 2 devices, one VGA-class, one audio-class,
- * same vendor.
- */
+/*  Group classification heuristics */
 static int is_gpu_audio_pair(IommuGroup *g) {
     if (g->dev_count != 2) return 0;
     PciDevice *a = &g->devs[0], *b = &g->devs[1];
@@ -340,11 +310,7 @@ static int is_gpu_audio_pair(IommuGroup *g) {
     return has_gpu && has_audio && same_vend;
 }
 
-/*
- * PCH (Platform Controller Hub) groups typically bundle serial controllers,
- * SMBus, audio, ISA bridges — all Intel 86xx devices with no passthrough value.
- * Heuristic: all devices share vendor 0x8086 and none are VGA/NVMe.
- */
+
 static int is_pch_group(IommuGroup *g) {
     if (g->dev_count < 2) return 0;
     for (int i = 0; i < g->dev_count; i++) {
@@ -356,10 +322,7 @@ static int is_pch_group(IommuGroup *g) {
     return 1;
 }
 
-/*
- * VMD (Volume Management Device) groups the NVMe drives it controls.
- * Look for Intel 8086:09ab or any device with class RST/VMD (0x0104).
- */
+
 static int is_vmd_group(IommuGroup *g) {
     for (int i = 0; i < g->dev_count; i++) {
         PciDevice *d = &g->devs[i];
@@ -428,10 +391,7 @@ static void classify_groups(void) {
     }
 }
 
-/* ═══════════════════════════════════════════════════════════════════════ */
 /*  Output                                                                 */
-/* ═══════════════════════════════════════════════════════════════════════ */
-
 static const char *pci_class_name(uint16_t cls) {
     switch (cls) {
         case 0x0300: return "VGA controller";
@@ -584,10 +544,7 @@ static void print_report(void) {
     printf("\n");
 }
 
-/* ═══════════════════════════════════════════════════════════════════════ */
-/*  main                                                                   */
-/* ═══════════════════════════════════════════════════════════════════════ */
-
+/*  main */
 int main(void) {
     if (geteuid() != 0) {
         fprintf(stderr,
