@@ -6,7 +6,7 @@ Run the python script in root for the functionality, if you want to run the stan
 
 *If you want to change iommu_checker to any other name, or run entire terminal at root stats, feel free to ignore the sudo and naming part
 
-*It should also be able to run in other Debian retros as well
+*It should also be able to run in other Debian distros as well
 
 <h2>
     Seek below for the rest of the explanation
