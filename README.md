@@ -8,9 +8,7 @@ Run the python script in root for the functionality, if you want to run the stan
 
 *It should also be able to run in other Debian distros as well
 
-<h2>
-    Seek below for the rest of the explanation
-</h2>
+Read the rest of the explanations below:
 
 
 <h2>
